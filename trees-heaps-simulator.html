@@ -1262,6 +1262,122 @@ void percolateDown(int hole)                     @@p_sig
     s.drop('i'); H.keep = {}; s.ret(); s.step('b_end', `Done: [ , ${H.arr.slice(1, n + 1).join(', ')}] is a ${mode}-heap. The ${mode === 'min' ? 'smallest' : 'largest'} item, ${H.arr[1]}, is at the root.`);
   } });
 
+/* ---------- 13. Build a heap by inserting one number at a time ---------- */
+function floydResult(a, mode) {
+  const H = [null].concat(a), n = a.length;
+  for (let i = n >> 1; i >= 1; i--) {
+    let h = i; const t = H[h];
+    while (2 * h <= n) { let c = 2 * h; if (c !== n && better(mode, H[c + 1], H[c])) c++; if (better(mode, H[c], t)) { H[h] = H[c]; h = c; } else break; }
+    H[h] = t;
+  }
+  return H.slice(1);
+}
+const HB1 = '12 5 11 3 10 6 9 4 8 1 7 2', HB2 = '4 1 3 2 16 9 10 14 8 7', HB3 = '11 54 10 2 9 5 8 3 9 0 6 1', HB4 = '35 33 42 10 14 19 27 44 26 31';
+P({ id: 'heapbuild', group: 'Heaps & priority queues', slides: 'Slides 54–61, 77–78, 93', title: 'Build a min-heap or max-heap from a list: insert one by one',
+  desc: 'Start with an empty heap and insert the numbers in the order given. Each new number goes into the next free leaf (keeping the tree complete), then swaps with its parent while it is in the wrong order: smaller than the parent in a min-heap, larger in a max-heap.',
+  notes: ['This is the way most students build a heap by hand. Each insert is O(log n), so n inserts take O(n log n). Floyd\'s buildHeap (the next program) does it in O(n) (slide 93).', 'The two methods can give different arrays for the same list. Both results are valid heaps: a heap only needs each parent to be in order with its children, so more than one arrangement is possible. The last step compares the two.', 'Swapping is the simplest way to show it. The lecture\'s insert code (slide 79) does the same moves with a "hole" instead of swaps; see "Heap insert: percolate up".'],
+  input: { fields: [{ k: 'arr', label: 'Numbers, in the order they are inserted', def: HB4, w: 'l' }, { k: 'mode', label: 'Kind', type: 'select', def: 'max', options: [['min', 'min-heap (smallest at the root)'], ['max', 'max-heap (largest at the root)']] }],
+    presets: [['Max-heap', { arr: HB4, mode: 'max' }], ['Min-heap', { arr: HB4, mode: 'min' }], ['Slide 85 list (min)', { arr: HB1, mode: 'min' }], ['Slide 94 list (max)', { arr: HB2, mode: 'max' }], ['Slide 106 list (min)', { arr: HB3, mode: 'min' }], ['Slide 106 list (max)', { arr: HB3, mode: 'max' }], ['Sorted input (min)', { arr: '1 2 3 4 5 6 7', mode: 'min' }]] },
+  code: v => {
+    const c = v.mode === 'min' ? '<' : '>', w = v.mode === 'min' ? 'smaller' : 'larger';
+    return `int Heap[CAPACITY + 1];   // Heap[0] is not used
+int size = 0;                                       @@g
+
+void buildByInserting(int list[], int n)            @@b_sig
+{
+  for (int k = 0; k < n; k++)                       @@b_for
+    insert(list[k]);                                @@b_call
+}                                                   @@b_end
+
+void insert(int x)                                  @@i_sig
+{
+  size++;                                           @@i_size
+  Heap[size] = x;      // the next free leaf         @@i_put
+  int i = size;                                     @@i_i
+  // swap up while x is ${w} than its parent
+  while (i > 1 && Heap[i] ${c} Heap[i/2]) {            @@i_while
+    swap(Heap[i], Heap[i/2]);                       @@i_swap
+    i = i / 2;                                      @@i_up
+  }
+}                                                   @@i_end`;
+  },
+  run(s, v) {
+    const mode = v.mode === 'min' ? 'min' : 'max', a = parseNums(v.arr, 'numbers', 15), n = a.length, sym = mode === 'min' ? '<' : '>';
+    const H = mkHeap(s, 'H', `${mode === 'min' ? 'Min' : 'Max'}-heap (tree and array)`, [], { idx: true, showIdx: true });
+    mkText(s, 'L', 'Still to insert', a.join(', '));
+    mkText(s, 'K', 'Count', 'swaps 0 · comparisons 0');
+    let sw = 0, cmp = 0; const cnt = () => s.text('K', `swaps ${sw} · comparisons ${cmp}`);
+    s.gvar('size', 0);
+    s.step('g', `Build a ${mode}-heap from ${a.join(', ')}. The heap starts empty: size = 0.`);
+    s.fn('buildByInserting', `buildByInserting(list, n = ${n})`); s.step('b_sig', `${n} numbers to insert, in the order given.`);
+    for (let k = 0; k <= n; k++) {
+      if (k === 0) s.var('k', 0); else s.set('k', k);
+      if (k === n) { s.step('b_for', `k = ${n}: k < n is false. Every number has been inserted.`); break; }
+      const x = a[k];
+      s.step('b_for', `k = ${k}: the next number is list[${k}] = ${x}.`);
+      s.step('b_call', `Call insert(${x}).`);
+      s.fn('insert', `insert(x = ${x})`); s.var('x', x); s.step('i_sig', `insert(${x}) starts.`);
+      H.size++; s.set('size', H.size); H.arr[H.size] = null; H.ph = { [H.size]: 1 }; H.mark[H.size] = 'cur';
+      s.step('i_size', `size++ → size = ${H.size}. Spot ${H.size} is the next free leaf${H.size === 1 ? ' (the root)' : `, the ${H.size % 2 ? 'right' : 'left'} child of spot ${H.size >> 1}`}. Filling the spots in order keeps the tree complete.`);
+      H.ph = {}; H.arr[H.size] = x; H.mark[H.size] = 'new'; s.op('set', `Heap[${H.size}] = ${x}`);
+      s.text('L', a.slice(k + 1).join(', ') || '—');
+      s.step('i_put', `Heap[${H.size}] = ${x}.`);
+      let i = H.size; s.var('i', i, 'idx'); H.mark[i] = 'cur'; s.step('i_i', `i = ${i}: follow ${x} as it moves up.`);
+      for (;;) {
+        if (i === 1) { H.mark[1] = 'cur'; s.step('i_while', `i = 1: ${x} is at the root. Stop.`); break; }
+        const p = i >> 1; cmp++; cnt(); H.mark[i] = 'cur'; H.mark[p] = 'cmp';
+        if (better(mode, H.arr[i], H.arr[p])) {
+          s.step('i_while', `Parent of spot ${i} is spot ${p}. ${H.arr[i]} ${sym} ${H.arr[p]}: ${x} is ${MINW[mode]} than its parent, so they are in the wrong order.`);
+          [H.arr[i], H.arr[p]] = [H.arr[p], H.arr[i]]; sw++; cnt(); H.mark[p] = 'cur'; H.mark[i] = 'cmp'; s.op('swap', `Heap[${i}] ⇄ Heap[${p}]`);
+          s.step('i_swap', `Swap: ${x} moves up to spot ${p}, and ${H.arr[i]} moves down to spot ${i}.`);
+          i = p; s.set('i', i); H.mark[i] = 'cur'; s.step('i_up', `i = ${i}.`);
+        } else {
+          s.step('i_while', `Parent of spot ${i} is spot ${p}. ${H.arr[i]} ${sym} ${H.arr[p]} is false: ${x} is in the right order with its parent. Stop.`);
+          break;
+        }
+      }
+      H.mark[i] = 'done'; s.ret();
+      s.step('i_end', `insert(${x}) is finished: ${x} ended up at spot ${i}. Heap: [ , ${H.arr.slice(1, H.size + 1).join(', ')}].`);
+    }
+    s.drop('k'); s.ret();
+    s.text('K', `swaps ${sw} · comparisons ${cmp}`, 'good');
+    const mine = H.arr.slice(1, n + 1), fl = floydResult(a, mode), same = mine.join() === fl.join();
+    s.step('b_end', `Done: [ , ${mine.join(', ')}] is a ${mode}-heap, with the ${mode === 'min' ? 'smallest' : 'largest'} number, ${mine[0]}, at the root. ${sw} swaps in all. ${same ? 'Floyd\'s buildHeap gives exactly the same array for this list.' : `Floyd's buildHeap on the same list gives [ , ${fl.join(', ')}] — a different arrangement, but also a valid ${mode}-heap.`}`);
+  } });
+
+/* ---------- 14. Min-heap and max-heap side by side ---------- */
+P({ id: 'minmax', group: 'Heaps & priority queues', slides: 'Slides 54–61', title: 'Min-heap and max-heap from the same list',
+  desc: 'Insert the same numbers, in the same order, into a min-heap and a max-heap at once. Each step adds one number to both: watch it sink toward the bottom of one heap and climb toward the top of the other.',
+  notes: ['Both heaps always have exactly the same shape (a complete tree with the same number of nodes); only the order of the values differs.', 'The root of the min-heap is the smallest number so far; the root of the max-heap is the largest. Neither heap is sorted: only each parent–child pair is in order.', 'The highlighted nodes are the ones that moved: the new number (yellow) and the parents it swapped past (blue).'],
+  input: { fields: [{ k: 'arr', label: 'Numbers, in the order they are inserted', def: HB4, w: 'l' }],
+    presets: [['Example', { arr: HB4 }], ['Slide 85 list', { arr: HB1 }], ['Slide 94 list', { arr: HB2 }], ['Slide 106 list', { arr: HB3 }], ['Sorted input', { arr: '1 2 3 4 5 6 7' }]] },
+  code: `for each number x in the list, in order:                     @@k
+    min-heap: put x in the next free leaf,
+              swap it up while x < its parent                    @@k
+    max-heap: put x in the next free leaf,
+              swap it up while x > its parent                    @@k`,
+  run(s, v) {
+    const a = parseNums(v.arr, 'numbers', 15), n = a.length;
+    const A = mkHeap(s, 'A', 'Min-heap', [], { idx: false, showIdx: true }), B = mkHeap(s, 'B', 'Max-heap', [], { idx: false, showIdx: true });
+    mkText(s, 'L', 'Still to insert', a.join(', '));
+    s.step(null, `Insert ${a.join(', ')} into both heaps, one number per step.`);
+    const add = (H, x, mode) => {
+      H.size++; H.arr[H.size] = x; let i = H.size, moves = 0;
+      while (i > 1 && better(mode, H.arr[i], H.arr[i >> 1])) { [H.arr[i], H.arr[i >> 1]] = [H.arr[i >> 1], H.arr[i]]; H.mark[i] = 'cmp'; i >>= 1; moves++; }
+      H.mark[i] = 'new'; return { i, moves };
+    };
+    a.forEach((x, k) => {
+      const r1 = add(A, x, 'min'), r2 = add(B, x, 'max');
+      s.text('L', a.slice(k + 1).join(', ') || '—');
+      s.op('set', `insert ${x}`);
+      const say = (r, w) => r.moves ? `climbs ${r.moves} level${r.moves > 1 ? 's' : ''} to spot ${r.i}` : `stays in the new leaf, spot ${r.i}`;
+      s.step('k', `Insert ${x}. Min-heap: ${x} ${say(r1)}${r1.i === 1 && k ? ' — it is the new smallest' : ''}. Max-heap: ${x} ${say(r2)}${r2.i === 1 && k ? ' — it is the new largest' : ''}.`);
+    });
+    A.keep = {}; B.keep = {}; A.keep[1] = B.keep[1] = 'done';
+    s.text('L', '—');
+    s.step(null, `Min-heap [ , ${A.arr.slice(1, n + 1).join(', ')}]: root ${A.arr[1]} = the smallest. Max-heap [ , ${B.arr.slice(1, n + 1).join(', ')}]: root ${B.arr[1]} = the largest. Same shape, different order.`);
+  } });
+
 function mkTable(s, n, title, cols) { return s.mk(n, { type: 'table', title, cols, rows: [] }); }
 function mkText(s, n, title, value = '', cls = '') { return s.mk(n, { type: 'text', title, value, cls }); }
 Sim.prototype.row = function (n, cells) { const t = this.st[n]; t.rows.push(cells.map(fv)); t.hlRow = t.rows.length - 1; };
