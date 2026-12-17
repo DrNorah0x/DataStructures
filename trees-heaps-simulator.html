@@ -1273,9 +1273,9 @@ function floydResult(a, mode) {
   return H.slice(1);
 }
 const HB1 = '12 5 11 3 10 6 9 4 8 1 7 2', HB2 = '4 1 3 2 16 9 10 14 8 7', HB3 = '11 54 10 2 9 5 8 3 9 0 6 1', HB4 = '35 33 42 10 14 19 27 44 26 31';
-P({ id: 'heapbuild', group: 'Heaps & priority queues', slides: 'Slides 54–61, 77–78, 93', title: 'Build a min-heap or max-heap from a list: insert one by one',
+P({ id: 'heapbuild', group: 'Building a min-heap / max-heap from a list', slides: 'Slides 54–61, 77–78, 93', title: 'Build a min-heap or max-heap from a list: insert one by one',
   desc: 'Start with an empty heap and insert the numbers in the order given. Each new number goes into the next free leaf (keeping the tree complete), then swaps with its parent while it is in the wrong order: smaller than the parent in a min-heap, larger in a max-heap.',
-  notes: ['This is the way most students build a heap by hand. Each insert is O(log n), so n inserts take O(n log n). Floyd\'s buildHeap (the next program) does it in O(n) (slide 93).', 'The two methods can give different arrays for the same list. Both results are valid heaps: a heap only needs each parent to be in order with its children, so more than one arrangement is possible. The last step compares the two.', 'Swapping is the simplest way to show it. The lecture\'s insert code (slide 79) does the same moves with a "hole" instead of swaps; see "Heap insert: percolate up".'],
+  notes: ['This is the way most students build a heap by hand. Each insert is O(log n), so n inserts take O(n log n). Floyd\'s buildHeap (in the "Heaps & priority queues" group) does it in O(n) (slide 93).', 'The two methods can give different arrays for the same list. Both results are valid heaps: a heap only needs each parent to be in order with its children, so more than one arrangement is possible. The last step compares the two.', 'Swapping is the simplest way to show it. The lecture\'s insert code (slide 79) does the same moves with a "hole" instead of swaps; see "Heap insert: percolate up".'],
   input: { fields: [{ k: 'arr', label: 'Numbers, in the order they are inserted', def: HB4, w: 'l' }, { k: 'mode', label: 'Kind', type: 'select', def: 'max', options: [['min', 'min-heap (smallest at the root)'], ['max', 'max-heap (largest at the root)']] }],
     presets: [['Max-heap', { arr: HB4, mode: 'max' }], ['Min-heap', { arr: HB4, mode: 'min' }], ['Slide 85 list (min)', { arr: HB1, mode: 'min' }], ['Slide 94 list (max)', { arr: HB2, mode: 'max' }], ['Slide 106 list (min)', { arr: HB3, mode: 'min' }], ['Slide 106 list (max)', { arr: HB3, mode: 'max' }], ['Sorted input (min)', { arr: '1 2 3 4 5 6 7', mode: 'min' }]] },
   code: v => {
@@ -1346,7 +1346,7 @@ void insert(int x)                                  @@i_sig
   } });
 
 /* ---------- 14. Min-heap and max-heap side by side ---------- */
-P({ id: 'minmax', group: 'Heaps & priority queues', slides: 'Slides 54–61', title: 'Min-heap and max-heap from the same list',
+P({ id: 'minmax', group: 'Building a min-heap / max-heap from a list', slides: 'Slides 54–61', title: 'Min-heap and max-heap from the same list',
   desc: 'Insert the same numbers, in the same order, into a min-heap and a max-heap at once. Each step adds one number to both: watch it sink toward the bottom of one heap and climb toward the top of the other.',
   notes: ['Both heaps always have exactly the same shape (a complete tree with the same number of nodes); only the order of the values differs.', 'The root of the min-heap is the smallest number so far; the root of the max-heap is the largest. Neither heap is sorted: only each parent–child pair is in order.', 'The highlighted nodes are the ones that moved: the new number (yellow) and the parents it swapped past (blue).'],
   input: { fields: [{ k: 'arr', label: 'Numbers, in the order they are inserted', def: HB4, w: 'l' }],
